@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeCalm — Stress Relief</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#f0f4f8;--card:#ffffff;--text:#1e293b;--muted:#64748b;
+    --accent:#3b82f6;--accent-light:#dbeafe;--accent-dark:#1d4ed8;
+    --shadow:0 4px 24px rgba(0,0,0,.08);--radius:16px;
+    --green:#22c55e;--pink:#ec4899;--purple:#8b5cf6;--orange:#f97316;
+  }
+  html{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+  body{min-height:100vh;display:flex;flex-direction:column;align-items:center}
+
+  /* ── Header ── */
+  header{width:100%;text-align:center;padding:32px 16px 12px;position:relative}
+  header h1{font-size:1.75rem;font-weight:700;letter-spacing:-.5px}
+  header h1 span{color:var(--accent)}
+  header p{color:var(--muted);font-size:.95rem;margin-top:4px}
+
+  /* ── Mode Nav ── */
+  .mode-nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:8px 16px 20px}
+  .mode-btn{
+    border:none;background:var(--card);color:var(--muted);font-size:.9rem;font-weight:600;
+    padding:10px 22px;border-radius:40px;cursor:pointer;box-shadow:var(--shadow);
+    transition:all .25s ease;display:flex;align-items:center;gap:8px;
+  }
+  .mode-btn:hover{color:var(--accent);transform:translateY(-2px)}
+  .mode-btn.active{background:var(--accent);color:#fff;box-shadow:0 4px 16px rgba(59,130,246,.35)}
+
+  /* ── Panels ── */
+  .panel{display:none;width:100%;max-width:800px;padding:0 16px 40px;animation:fadeUp .4s ease}
+  .panel.active{display:block}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px;margin-bottom:20px}
+  .card h2{font-size:1.15rem;font-weight:700;margin-bottom:4px}
+  .card .sub{color:var(--muted);font-size:.85rem;margin-bottom:18px}
+
+  /* ── Bubble Pop ── */
+  #bubble-canvas{width:100%;height:420px;border-radius:12px;cursor:pointer;touch-action:none;background:linear-gradient(135deg,#e0f2fe,#f0f4f8)}
+  .score-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .score-bar span{font-size:.85rem;color:var(--muted)}
+  .score-bar strong{font-size:1.3rem;color:var(--accent)}
+  .bubble-controls{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .bubble-controls button{
+    border:none;background:var(--accent-light);color:var(--accent-dark);font-weight:600;
+    padding:8px 18px;border-radius:40px;cursor:pointer;font-size:.85rem;transition:all .2s;
+  }
+  .bubble-controls button:hover{background:var(--accent);color:#fff}
+
+  /* ── Zen Garden ── */
+  #zen-canvas{width:100%;height:420px;border-radius:12px;cursor:crosshair;touch-action:none;background:#f5f0e8}
+  .zen-tools{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
+  .zen-tools button,.zen-tools label{
+    border:none;background:var(--accent-light);color:var(--accent-dark);font-weight:600;
+    padding:8px 18px;border-radius:40px;cursor:pointer;font-size:.85rem;transition:all .2s;
+  }
+  .zen-tools button:hover,.zen-tools label:hover{background:var(--accent);color:#fff}
+  .color-dot{width:28px;height:28px;border-radius:50%;border:3px solid transparent;cursor:pointer;transition:all .2s}
+  .color-dot.active{border-color:var(--accent);transform:scale(1.15)}
+  .size-slider{width:100px;accent-color:var(--accent)}
+
+  /* ── Breathing ── */
+  .breathe-wrap{display:flex;flex-direction:column;align-items:center;gap:24px;padding:20px 0}
+  .breathe-circle-outer{
+    width:240px;height:240px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--accent-light),#ede9fe);
+    transition:transform 4s ease-in-out;
+  }
+  .breathe-circle-outer.expand{transform:scale(1.3)}
+  .breathe-circle-outer.shrink{transform:scale(1)}
+  .breathe-circle-inner{
+    width:140px;height:140px;border-radius:50%;background:var(--card);
+    display:flex;align-items:center;justify-content:center;
+    font-size:1.1rem;font-weight:700;color:var(--accent);box-shadow:0 2px 12px rgba(59,130,246,.15);
+    text-align:center;line-height:1.3;
+  }
+  .breathe-status{font-size:.95rem;color:var(--muted);min-height:24px}
+  .breathe-btn{
+    border:none;background:var(--accent);color:#fff;font-weight:700;
+    padding:12px 36px;border-radius:40px;cursor:pointer;font-size:1rem;transition:all .25s;
+  }
+  .breathe-btn:hover{background:var(--accent-dark);transform:translateY(-2px)}
+  .breathe-counter{display:flex;gap:24px;margin-top:8px}
+  .breathe-counter div{text-align:center}
+  .breathe-counter div span{display:block;font-size:1.4rem;font-weight:700;color:var(--accent)}
+  .breathe-counter div small{color:var(--muted);font-size:.8rem}
+
+  /* ── Fidget Spinner ── */
+  .fidget-wrap{display:flex;flex-direction:column;align-items:center;gap:20px;padding:20px 0}
+  #fidget-canvas{width:300px;height:300px;cursor:grab;touch-action:none}
+  #fidget-canvas:active{cursor:grabbing}
+  .fidget-speed{font-size:.9rem;color:var(--muted)}
+  .fidget-speed strong{color:var(--accent);font-size:1.1rem}
+
+  /* ── Ambient ── */
+  .ambient-bar{
+    position:fixed;bottom:0;left:0;right:0;background:var(--card);
+    box-shadow:0 -2px 16px rgba(0,0,0,.06);padding:10px 20px;
+    display:flex;justify-content:center;gap:14px;flex-wrap:wrap;z-index:100;
+  }
+  .ambient-btn{
+    border:none;background:var(--bg);color:var(--muted);font-size:.8rem;font-weight:600;
+    padding:7px 16px;border-radius:30px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px;
+  }
+  .ambient-btn.on{background:var(--accent);color:#fff}
+  .ambient-btn:hover{transform:translateY(-1px)}
+
+  /* ── Responsive ── */
+  @media(max-width:600px){
+    header h1{font-size:1.35rem}
+    #bubble-canvas,#zen-canvas{height:320px}
+    .breathe-circle-outer{width:180px;height:180px}
+    .breathe-circle-inner{width:100px;height:100px;font-size:.9rem}
+    .card{padding:18px}
+  }
+  body{padding-bottom:70px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span>Code</span>Calm</h1>
+  <p>Take a break. You've earned it.</p>
+</header>
+
+<nav class="mode-nav">
+  <button class="mode-btn active" data-mode="bubbles"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="9" r="2"/></svg>Bubble Pop</button>
+  <button class="mode-btn" data-mode="zen"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14"/></svg>Zen Garden</button>
+  <button class="mode-btn" data-mode="breathe"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22c5.5 0 10-4.5 10-10S17.5 2 12 2 2 6.5 2 12s4.5 10 10 10z"/><path d="M12 6v6l4 2"/></svg>Breathe</button>
+  <button class="mode-btn" data-mode="fidget"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="20" cy="18" r="2"/></svg>Fidget Spin</button>
+</nav>
+
+<!-- ═══════ BUBBLE POP ═══════ -->
+<section class="panel active" id="panel-bubbles">
+  <div class="card">
+    <h2>Pop the Bubbles</h2>
+    <p class="sub">Click or tap the bubbles. Each pop is a bug squashed.</p>
+    <div class="score-bar">
+      <span>Popped</span>
+      <strong id="pop-score">0</strong>
+    </div>
+    <canvas id="bubble-canvas"></canvas>
+    <div class="bubble-controls">
+      <button id="bubble-more">More Bubbles</button>
+      <button id="bubble-rain">Bubble Rain</button>
+      <button id="bubble-reset">Reset</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════ ZEN GARDEN ═══════ -->
+<section class="panel" id="panel-zen">
+  <div class="card">
+    <h2>Zen Sand Garden</h2>
+    <p class="sub">Draw patterns in the sand. Let your mind wander.</p>
+    <canvas id="zen-canvas"></canvas>
+    <div class="zen-tools">
+      <div class="color-dot active" data-color="#8B7355" style="background:#8B7355" title="Sand"></div>
+      <div class="color-dot" data-color="#5B8C5A" style="background:#5B8C5A" title="Moss"></div>
+      <div class="color-dot" data-color="#7393B3" style="background:#7393B3" title="Water"></div>
+      <div class="color-dot" data-color="#C4A882" style="background:#C4A882" title="Light Sand"></div>
+      <input type="range" class="size-slider" id="zen-size" min="2" max="40" value="12" title="Brush size">
+      <button id="zen-clear">Clear Garden</button>
+      <button id="zen-rocks">Place Stones</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════ BREATHE ═══════ -->
+<section class="panel" id="panel-breathe">
+  <div class="card">
+    <h2>Guided Breathing</h2>
+    <p class="sub">Follow the circle. 4-7-8 technique to calm your nervous system.</p>
+    <div class="breathe-wrap">
+      <div class="breathe-circle-outer" id="breathe-circle">
+        <div class="breathe-circle-inner" id="breathe-label">Ready</div>
+      </div>
+      <div class="breathe-status" id="breathe-status">Press start to begin</div>
+      <button class="breathe-btn" id="breathe-toggle">Start</button>
+      <div class="breathe-counter">
+        <div><span id="breathe-cycles">0</span><small>Cycles</small></div>
+        <div><span id="breathe-minutes">0:00</span><small>Time</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════ FIDGET SPINNER ═══════ -->
+<section class="panel" id="panel-fidget">
+  <div class="card">
+    <h2>Fidget Spinner</h2>
+    <p class="sub">Click and drag to spin. Satisfyingly smooth physics.</p>
+    <div class="fidget-wrap">
+      <canvas id="fidget-canvas" width="300" height="300"></canvas>
+      <div class="fidget-speed">Speed: <strong id="fidget-rpm">0</strong> RPM</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════ AMBIENT BAR ═══════ -->
+<div class="ambient-bar">
+  <button class="ambient-btn" data-sound="rain">&#x1f327; Rain</button>
+  <button class="ambient-btn" data-sound="fire">&#x1f525; Fire</button>
+  <button class="ambient-btn" data-sound="wind">&#x1f343; Wind</button>
+  <button class="ambient-btn" data-sound="waves">&#x1f30a; Waves</button>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   AUDIO ENGINE — Web Audio API ambient
+   ═══════════════════════════════════════ */
+const AudioEngine = (() => {
+  let ctx = null;
+  const sources = {};
+
+  function getCtx() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+
+  function createNoise(type) {
+    const c = getCtx();
+    const bufferSize = 2 * c.sampleRate;
+    const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    if (type === 'rain') {
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * 0.3;
+        if (Math.random() < 0.001) data[i] *= 3;
+      }
+    } else if (type === 'fire') {
+      let v = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        v += (Math.random() - 0.5) * 0.1;
+        v *= 0.99;
+        data[i] = v;
+      }
+    } else if (type === 'wind') {
+      let v = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        v += (Math.random() - 0.5) * 0.05;
+        v *= 0.998;
+        data[i] = v + Math.sin(i / 8000) * 0.05;
+      }
+    } else if (type === 'waves') {
+      for (let i = 0; i < bufferSize; i++) {
+        const wave = Math.sin(i / (c.sampleRate * 2)) * 0.5 + 0.5;
+        data[i] = (Math.random() * 2 - 1) * 0.2 * wave;
+      }
+    }
+
+    const src = c.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+
+    const gain = c.createGain();
+    gain.gain.value = 0.35;
+
+    const filter = c.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = type === 'rain' ? 4000 : type === 'fire' ? 800 : type === 'wind' ? 1200 : 2000;
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(c.destination);
+    src.start();
+
+    return { src, gain };
+  }
+
+  function toggle(type) {
+    if (sources[type]) {
+      sources[type].gain.gain.linearRampToValueAtTime(0, getCtx().currentTime + 0.5);
+      const s = sources[type].src;
+      setTimeout(() => { try { s.stop(); } catch(e){} }, 600);
+      delete sources[type];
+      return false;
+    } else {
+      sources[type] = createNoise(type);
+      return true;
+    }
+  }
+
+  function popSound() {
+    const c = getCtx();
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(600 + Math.random() * 400, c.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(100, c.currentTime + 0.15);
+    gain.gain.setValueAtTime(0.15, c.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.15);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start();
+    osc.stop(c.currentTime + 0.15);
+  }
+
+  return { toggle, popSound };
+})();
+
+/* Ambient buttons */
+document.querySelectorAll('.ambient-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const on = AudioEngine.toggle(btn.dataset.sound);
+    btn.classList.toggle('on', on);
+  });
+});
+
+/* ═══════════════════════════════════════
+   MODE SWITCHING
+   ═══════════════════════════════════════ */
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.mode).classList.add('active');
+    if (btn.dataset.mode === 'bubbles') initBubbles();
+    if (btn.dataset.mode === 'zen') initZen();
+    if (btn.dataset.mode === 'fidget') initFidget();
+  });
+});
+
+/* ═══════════════════════════════════════
+   BUBBLE POP
+   ═══════════════════════════════════════ */
+const bubbleCanvas = document.getElementById('bubble-canvas');
+const bCtx = bubbleCanvas.getContext('2d');
+let bubbles = [];
+let popScore = 0;
+let particles = [];
+let bubbleRaf;
+
+const COLORS = ['#3b82f6','#8b5cf6','#ec4899','#22c55e','#f97316','#06b6d4','#f43f5e','#a855f7'];
+
+function resizeBubbleCanvas() {
+  const r = bubbleCanvas.getBoundingClientRect();
+  bubbleCanvas.width = r.width * devicePixelRatio;
+  bubbleCanvas.height = r.height * devicePixelRatio;
+  bCtx.scale(devicePixelRatio, devicePixelRatio);
+}
+
+function spawnBubble() {
+  const r = 18 + Math.random() * 35;
+  const rect = bubbleCanvas.getBoundingClientRect();
+  bubbles.push({
+    x: r + Math.random() * (rect.width - r * 2),
+    y: rect.height + r,
+    r,
+    vy: -(0.4 + Math.random() * 1.2),
+    vx: (Math.random() - 0.5) * 0.5,
+    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    opacity: 0.7 + Math.random() * 0.3,
+    wobble: Math.random() * Math.PI * 2,
+    wobbleSpeed: 0.02 + Math.random() * 0.03,
+  });
+}
+
+function spawnParticles(x, y, color) {
+  for (let i = 0; i < 10; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 1 + Math.random() * 3;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      r: 2 + Math.random() * 3,
+      color,
+      life: 1,
+    });
+  }
+}
+
+function drawBubbles() {
+  const rect = bubbleCanvas.getBoundingClientRect();
+  const w = rect.width, h = rect.height;
+  bCtx.clearRect(0, 0, w, h);
+
+  /* particles */
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy;
+    p.life -= 0.03;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    bCtx.globalAlpha = p.life;
+    bCtx.beginPath();
+    bCtx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+    bCtx.fillStyle = p.color;
+    bCtx.fill();
+  }
+  bCtx.globalAlpha = 1;
+
+  /* bubbles */
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i];
+    b.wobble += b.wobbleSpeed;
+    b.x += b.vx + Math.sin(b.wobble) * 0.4;
+    b.y += b.vy;
+    if (b.y + b.r < 0) { bubbles.splice(i, 1); continue; }
+
+    bCtx.globalAlpha = b.opacity;
+    /* outer */
+    const grad = bCtx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.3, b.r * 0.1, b.x, b.y, b.r);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.4, b.color + 'cc');
+    grad.addColorStop(1, b.color + '66');
+    bCtx.beginPath();
+    bCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    bCtx.fillStyle = grad;
+    bCtx.fill();
+
+    /* shine */
+    bCtx.beginPath();
+    bCtx.arc(b.x - b.r * 0.25, b.y - b.r * 0.25, b.r * 0.2, 0, Math.PI * 2);
+    bCtx.fillStyle = 'rgba(255,255,255,0.6)';
+    bCtx.fill();
+  }
+  bCtx.globalAlpha = 1;
+
+  /* auto spawn */
+  if (Math.random() < 0.04 && bubbles.length < 50) spawnBubble();
+
+  bubbleRaf = requestAnimationFrame(drawBubbles);
+}
+
+function popAt(cx, cy) {
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i];
+    const dx = cx - b.x, dy = cy - b.y;
+    if (dx * dx + dy * dy < b.r * b.r) {
+      spawnParticles(b.x, b.y, b.color);
+      bubbles.splice(i, 1);
+      popScore++;
+      document.getElementById('pop-score').textContent = popScore;
+      AudioEngine.popSound();
+      return;
+    }
+  }
+}
+
+function initBubbles() {
+  cancelAnimationFrame(bubbleRaf);
+  resizeBubbleCanvas();
+  if (bubbles.length === 0) {
+    for (let i = 0; i < 18; i++) spawnBubble();
+    bubbles.forEach(b => b.y = 40 + Math.random() * (bubbleCanvas.getBoundingClientRect().height - 80));
+  }
+  drawBubbles();
+}
+
+bubbleCanvas.addEventListener('pointerdown', e => {
+  const rect = bubbleCanvas.getBoundingClientRect();
+  popAt(e.clientX - rect.left, e.clientY - rect.top);
+});
+
+document.getElementById('bubble-more').addEventListener('click', () => { for (let i = 0; i < 12; i++) spawnBubble(); });
+document.getElementById('bubble-rain').addEventListener('click', () => {
+  let count = 0;
+  const iv = setInterval(() => { spawnBubble(); count++; if (count >= 40) clearInterval(iv); }, 80);
+});
+document.getElementById('bubble-reset').addEventListener('click', () => { bubbles = []; particles = []; popScore = 0; document.getElementById('pop-score').textContent = '0'; for (let i = 0; i < 18; i++) spawnBubble(); bubbles.forEach(b => b.y = 40 + Math.random() * (bubbleCanvas.getBoundingClientRect().height - 80)); });
+
+window.addEventListener('resize', () => {
+  if (document.getElementById('panel-bubbles').classList.contains('active')) resizeBubbleCanvas();
+  if (document.getElementById('panel-zen').classList.contains('active')) resizeZenCanvas();
+});
+
+/* ═══════════════════════════════════════
+   ZEN GARDEN
+   ═══════════════════════════════════════ */
+const zenCanvas = document.getElementById('zen-canvas');
+const zCtx = zenCanvas.getContext('2d');
+let zenDrawing = false;
+let zenColor = '#8B7355';
+let zenSize = 12;
+let lastZen = null;
+let zenImageData = null;
+let stones = [];
+
+function resizeZenCanvas() {
+  const rect = zenCanvas.getBoundingClientRect();
+  const oldData = zenImageData;
+  zenCanvas.width = rect.width * devicePixelRatio;
+  zenCanvas.height = rect.height * devicePixelRatio;
+  zCtx.scale(devicePixelRatio, devicePixelRatio);
+  if (oldData) {
+    const tmpCanvas = document.createElement('canvas');
+    tmpCanvas.width = oldData.width;
+    tmpCanvas.height = oldData.height;
+    tmpCanvas.getContext('2d').putImageData(oldData, 0, 0);
+    zCtx.drawImage(tmpCanvas, 0, 0, rect.width, rect.height);
+  }
+  drawStones();
+}
+
+function drawSandTexture() {
+  const rect = zenCanvas.getBoundingClientRect();
+  const w = rect.width, h = rect.height;
+  zCtx.fillStyle = '#f5f0e8';
+  zCtx.fillRect(0, 0, w, h);
+  /* subtle grain */
+  for (let i = 0; i < 6000; i++) {
+    const x = Math.random() * w;
+    const y = Math.random() * h;
+    zCtx.fillStyle = `rgba(139,115,85,${Math.random() * 0.08})`;
+    zCtx.fillRect(x, y, 1, 1);
+  }
+  /* raked lines */
+  zCtx.strokeStyle = 'rgba(139,115,85,0.06)';
+  zCtx.lineWidth = 1;
+  for (let y = 0; y < h; y += 8) {
+    zCtx.beginPath();
+    zCtx.moveTo(0, y);
+    for (let x = 0; x < w; x += 20) {
+      zCtx.lineTo(x, y + Math.sin(x / 30) * 2);
+    }
+    zCtx.stroke();
+  }
+  saveZenState();
+}
+
+function saveZenState() {
+  zenImageData = zCtx.getImageData(0, 0, zenCanvas.width, zenCanvas.height);
+}
+
+function drawStones() {
+  stones.forEach(s => {
+    zCtx.save();
+    const grad = zCtx.createRadialGradient(s.x - s.r * 0.2, s.y - s.r * 0.3, s.r * 0.1, s.x, s.y, s.r);
+    grad.addColorStop(0, '#999');
+    grad.addColorStop(1, '#555');
+    /* shadow */
+    zCtx.beginPath();
+    zCtx.ellipse(s.x + 3, s.y + 4, s.r * 1.05, s.r * 0.7, 0, 0, Math.PI * 2);
+    zCtx.fillStyle = 'rgba(0,0,0,0.15)';
+    zCtx.fill();
+    /* stone */
+    zCtx.beginPath();
+    zCtx.ellipse(s.x, s.y, s.r, s.r * 0.75, s.rot || 0, 0, Math.PI * 2);
+    zCtx.fillStyle = grad;
+    zCtx.fill();
+    /* highlight */
+    zCtx.beginPath();
+    zCtx.ellipse(s.x - s.r * 0.2, s.y - s.r * 0.2, s.r * 0.3, s.r * 0.2, -0.5, 0, Math.PI * 2);
+    zCtx.fillStyle = 'rgba(255,255,255,0.3)';
+    zCtx.fill();
+    zCtx.restore();
+  });
+}
+
+function zenDraw(x, y) {
+  if (lastZen) {
+    zCtx.beginPath();
+    zCtx.moveTo(lastZen.x, lastZen.y);
+    zCtx.lineTo(x, y);
+    zCtx.strokeStyle = zenColor;
+    zCtx.lineWidth = zenSize;
+    zCtx.lineCap = 'round';
+    zCtx.lineJoin = 'round';
+    zCtx.globalAlpha = 0.5;
+    zCtx.stroke();
+    zCtx.globalAlpha = 1;
+
+    /* rake lines along stroke */
+    const dx = x - lastZen.x, dy = y - lastZen.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist > 2) {
+      const nx = -dy / dist, ny = dx / dist;
+      zCtx.strokeStyle = zenColor + '33';
+      zCtx.lineWidth = 1;
+      for (let i = -zenSize / 2; i <= zenSize / 2; i += 3) {
+        zCtx.beginPath();
+        zCtx.moveTo(lastZen.x + nx * i, lastZen.y + ny * i);
+        zCtx.lineTo(x + nx * i, y + ny * i);
+        zCtx.stroke();
+      }
+    }
+  }
+  lastZen = { x, y };
+}
+
+function getZenPos(e) {
+  const rect = zenCanvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+zenCanvas.addEventListener('pointerdown', e => { zenDrawing = true; lastZen = null; const p = getZenPos(e); zenDraw(p.x, p.y); });
+zenCanvas.addEventListener('pointermove', e => { if (!zenDrawing) return; const p = getZenPos(e); zenDraw(p.x, p.y); });
+zenCanvas.addEventListener('pointerup', () => { zenDrawing = false; lastZen = null; saveZenState(); });
+zenCanvas.addEventListener('pointerleave', () => { zenDrawing = false; lastZen = null; });
+
+document.querySelectorAll('.color-dot').forEach(dot => {
+  dot.addEventListener('click', () => {
+    document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+    dot.classList.add('active');
+    zenColor = dot.dataset.color;
+  });
+});
+
+document.getElementById('zen-size').addEventListener('input', e => { zenSize = parseInt(e.target.value); });
+
+document.getElementById('zen-clear').addEventListener('click', () => {
+  stones = [];
+  drawSandTexture();
+});
+
+document.getElementById('zen-rocks').addEventListener('click', () => {
+  const rect = zenCanvas.getBoundingClientRect();
+  for (let i = 0; i < 3; i++) {
+    stones.push({
+      x: 40 + Math.random() * (rect.width - 80),
+      y: 40 + Math.random() * (rect.height - 80),
+      r: 12 + Math.random() * 20,
+      rot: Math.random() * Math.PI,
+    });
+  }
+  if (zenImageData) zCtx.putImageData(zenImageData, 0, 0);
+  else drawSandTexture();
+  drawStones();
+  saveZenState();
+});
+
+function initZen() {
+  resizeZenCanvas();
+  if (!zenImageData) drawSandTexture();
+}
+
+/* ═══════════════════════════════════════
+   BREATHING EXERCISE
+   ═══════════════════════════════════════ */
+let breatheRunning = false;
+let breatheTimer = null;
+let breatheCycles = 0;
+let breatheStart = 0;
+let breatheMinuteInterval = null;
+
+const breatheCircle = document.getElementById('breathe-circle');
+const breatheLabel = document.getElementById('breathe-label');
+const breatheStatus = document.getElementById('breathe-status');
+const breatheToggle = document.getElementById('breathe-toggle');
+
+function breatheCycle() {
+  if (!breatheRunning) return;
+
+  /* Inhale 4s */
+  breatheCircle.className = 'breathe-circle-outer expand';
+  breatheLabel.textContent = 'Breathe In';
+  breatheStatus.textContent = 'Inhale slowly through your nose...';
+
+  breatheTimer = setTimeout(() => {
+    if (!breatheRunning) return;
+    /* Hold 7s */
+    breatheLabel.textContent = 'Hold';
+    breatheStatus.textContent = 'Hold your breath gently...';
+
+    breatheTimer = setTimeout(() => {
+      if (!breatheRunning) return;
+      /* Exhale 8s */
+      breatheCircle.className = 'breathe-circle-outer shrink';
+      breatheLabel.textContent = 'Breathe Out';
+      breatheStatus.textContent = 'Exhale slowly through your mouth...';
+
+      breatheTimer = setTimeout(() => {
+        if (!breatheRunning) return;
+        breatheCycles++;
+        document.getElementById('breathe-cycles').textContent = breatheCycles;
+        breatheCycle();
+      }, 8000);
+    }, 7000);
+  }, 4000);
+}
+
+function updateBreatheTime() {
+  if (!breatheRunning) return;
+  const elapsed = Math.floor((Date.now() - breatheStart) / 1000);
+  const m = Math.floor(elapsed / 60);
+  const s = String(elapsed % 60).padStart(2, '0');
+  document.getElementById('breathe-minutes').textContent = `${m}:${s}`;
+}
+
+breatheToggle.addEventListener('click', () => {
+  if (breatheRunning) {
+    breatheRunning = false;
+    clearTimeout(breatheTimer);
+    clearInterval(breatheMinuteInterval);
+    breatheCircle.className = 'breathe-circle-outer';
+    breatheLabel.textContent = 'Ready';
+    breatheStatus.textContent = 'Press start to begin';
+    breatheToggle.textContent = 'Start';
+  } else {
+    breatheRunning = true;
+    breatheCycles = 0;
+    breatheStart = Date.now();
+    document.getElementById('breathe-cycles').textContent = '0';
+    breatheToggle.textContent = 'Stop';
+    breatheMinuteInterval = setInterval(updateBreatheTime, 1000);
+    breatheCycle();
+  }
+});
+
+/* ═══════════════════════════════════════
+   FIDGET SPINNER
+   ═══════════════════════════════════════ */
+const fidgetCanvas = document.getElementById('fidget-canvas');
+const fCtx = fidgetCanvas.getContext('2d');
+let fAngle = 0;
+let fVelocity = 0;
+let fDragging = false;
+let fLastAngle = 0;
+let fLastTime = 0;
+let fRaf;
+
+function fidgetPos(e) {
+  const rect = fidgetCanvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left - 150, y: e.clientY - rect.top - 150 };
+}
+
+function drawSpinner() {
+  const cx = 150, cy = 150;
+  fCtx.clearRect(0, 0, 300, 300);
+
+  fCtx.save();
+  fCtx.translate(cx, cy);
+  fCtx.rotate(fAngle);
+
+  const arms = 3;
+  const armLen = 85;
+  const armR = 30;
+  const armColors = ['#3b82f6', '#8b5cf6', '#ec4899'];
+
+  /* arms */
+  for (let i = 0; i < arms; i++) {
+    const a = (Math.PI * 2 / arms) * i;
+    const ax = Math.cos(a) * armLen;
+    const ay = Math.sin(a) * armLen;
+
+    /* arm body */
+    fCtx.beginPath();
+    fCtx.moveTo(0, 0);
+    fCtx.lineTo(ax, ay);
+    fCtx.strokeStyle = armColors[i];
+    fCtx.lineWidth = 20;
+    fCtx.lineCap = 'round';
+    fCtx.stroke();
+
+    /* arm end circle */
+    const grad = fCtx.createRadialGradient(ax - 5, ay - 5, 2, ax, ay, armR);
+    grad.addColorStop(0, '#fff');
+    grad.addColorStop(1, armColors[i]);
+    fCtx.beginPath();
+    fCtx.arc(ax, ay, armR, 0, Math.PI * 2);
+    fCtx.fillStyle = grad;
+    fCtx.fill();
+    fCtx.strokeStyle = 'rgba(0,0,0,0.1)';
+    fCtx.lineWidth = 2;
+    fCtx.stroke();
+
+    /* bearing circle on arm end */
+    fCtx.beginPath();
+    fCtx.arc(ax, ay, 10, 0, Math.PI * 2);
+    fCtx.fillStyle = '#e2e8f0';
+    fCtx.fill();
+    fCtx.strokeStyle = '#cbd5e1';
+    fCtx.lineWidth = 1.5;
+    fCtx.stroke();
+  }
+
+  /* center bearing */
+  const cGrad = fCtx.createRadialGradient(-4, -4, 2, 0, 0, 22);
+  cGrad.addColorStop(0, '#f8fafc');
+  cGrad.addColorStop(1, '#94a3b8');
+  fCtx.beginPath();
+  fCtx.arc(0, 0, 22, 0, Math.PI * 2);
+  fCtx.fillStyle = cGrad;
+  fCtx.fill();
+  fCtx.strokeStyle = 'rgba(0,0,0,0.15)';
+  fCtx.lineWidth = 2;
+  fCtx.stroke();
+
+  /* inner bearing */
+  fCtx.beginPath();
+  fCtx.arc(0, 0, 10, 0, Math.PI * 2);
+  fCtx.fillStyle = '#64748b';
+  fCtx.fill();
+
+  fCtx.restore();
+
+  /* physics */
+  if (!fDragging) {
+    fAngle += fVelocity;
+    fVelocity *= 0.995;
+    if (Math.abs(fVelocity) < 0.0001) fVelocity = 0;
+  }
+
+  document.getElementById('fidget-rpm').textContent = Math.abs(Math.round(fVelocity * 60 / (Math.PI * 2) * 60));
+
+  fRaf = requestAnimationFrame(drawSpinner);
+}
+
+fidgetCanvas.addEventListener('pointerdown', e => {
+  fDragging = true;
+  const p = fidgetPos(e);
+  fLastAngle = Math.atan2(p.y, p.x);
+  fLastTime = Date.now();
+  fidgetCanvas.setPointerCapture(e.pointerId);
+});
+
+fidgetCanvas.addEventListener('pointermove', e => {
+  if (!fDragging) return;
+  const p = fidgetPos(e);
+  const currentAngle = Math.atan2(p.y, p.x);
+  let delta = currentAngle - fLastAngle;
+  if (delta > Math.PI) delta -= Math.PI * 2;
+  if (delta < -Math.PI) delta += Math.PI * 2;
+  fAngle += delta;
+
+  const now = Date.now();
+  const dt = now - fLastTime || 1;
+  fVelocity = delta / dt * 16;
+
+  fLastAngle = currentAngle;
+  fLastTime = now;
+});
+
+fidgetCanvas.addEventListener('pointerup', () => { fDragging = false; });
+
+function initFidget() {
+  cancelAnimationFrame(fRaf);
+  drawSpinner();
+}
+
+/* ═══════════════════════════════════════
+   INIT
+   ═══════════════════════════════════════ */
+initBubbles();
+</script>
+</body>
+</html>
